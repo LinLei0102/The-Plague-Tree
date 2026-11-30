@@ -173,7 +173,17 @@ function fixData(defaultData, newData) {
 		}
 		else if (defaultData[item] instanceof Decimal) { // Convert to Decimal
 			if (newData[item] === undefined) newData[item] = defaultData[item]
-			else newData[item] = new Decimal(newData[item])
+			else {
+				// 存档里可能出现 "e^6" / "NaNeNaN" 等无法解析的值；
+				// 直接 new Decimal 会得到 NaN，进而在 NaNcheck 里弹窗卡住导入。
+				// 这里统一回退到该字段的初始值，保证存档还能载入。
+				try {
+					let dec = new Decimal(newData[item])
+					newData[item] = dec.eq(dec) ? dec : new Decimal(defaultData[item])
+				} catch (e) {
+					newData[item] = new Decimal(defaultData[item])
+				}
+			}
 		}
 		else if ((!!defaultData[item]) && (typeof defaultData[item] === "object")) {
 			if (newData[item] === undefined || (typeof defaultData[item] !== "object")) {
